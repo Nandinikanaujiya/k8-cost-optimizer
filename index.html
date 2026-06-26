@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kubernetes Cost Optimization Report</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;600;700&display=swap');
+  :root {
+    --bg: #0a0e1a; --surface: #111827; --surface2: #1a2235;
+    --border: #1f2d45; --text: #e2e8f0; --text-dim: #64748b;
+    --accent: #38bdf8; --green: #22c55e; --red: #ef4444;
+    --orange: #f97316; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; padding: 2rem; }
+  h1 { font-size: 2rem; font-weight: 700; color: var(--accent); margin-bottom: 0.25rem; }
+  .subtitle { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 2rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+  .card .label { color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .card .value { font-size: 1.75rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .card .value.green { color: var(--green); }
+  .card .value.red { color: var(--red); }
+  .card .value.blue { color: var(--accent); }
+  .card .value.orange { color: var(--orange); }
+  h2 { font-size: 1.1rem; font-weight: 600; color: var(--accent); margin: 2rem 0 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { background: var(--surface2); color: var(--text-dim); text-align: left; padding: 0.6rem 0.75rem; font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.04em; }
+  td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--surface2); }
+  .badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; margin: 0.1rem; }
+  .badge-green { background: #052e16; color: #86efac; }
+  .badge-red { background: #2d0a0a; color: #fca5a5; }
+  .badge-orange { background: #2d1600; color: #fdba74; }
+  .priority-high { color: var(--red); font-weight: 700; }
+  .priority-med { color: var(--orange); font-weight: 600; }
+  .priority-low { color: var(--accent); }
+  .desc-cell { max-width: 300px; color: var(--text-dim); font-size: 0.78rem; }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0; }
+  .table-wrap table { margin: 0; }
+  .saving-highlight { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--green); }
+  footer { margin-top: 3rem; color: var(--text-dim); font-size: 0.75rem; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Kubernetes Cost Optimization Report</h1>
+<div class="subtitle">Generated: 2026-06-26 05:03 UTC &nbsp;|&nbsp; Pricing: GCP us-central1</div>
+
+<h2>Cluster Overview</h2>
+<div class="grid">
+  <div class="card"><div class="label">Total Pods</div><div class="value blue">19</div></div>
+  <div class="card"><div class="label">Running Pods</div><div class="value green">15</div></div>
+  <div class="card"><div class="label">Total Nodes</div><div class="value blue">3</div></div>
+  <div class="card"><div class="label">Idle Pods</div><div class="value red">15</div></div>
+  <div class="card"><div class="label">Over-Provisioned</div><div class="value orange">4</div></div>
+  <div class="card"><div class="label">CPU Waste %</div><div class="value red">100.0%</div></div>
+  <div class="card"><div class="label">Mem Waste %</div><div class="value orange">100.0%</div></div>
+  <div class="card"><div class="label">Monthly Saving</div><div class="value green saving-highlight">$126</div></div>
+  <div class="card"><div class="label">Annual Saving</div><div class="value green saving-highlight">$1510</div></div>
+</div>
+
+<h2>Top Recommendations</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Priority</th><th>Type</th><th>Namespace</th><th>Target</th><th>Description</th><th>Current CPU</th><th>Recommended CPU</th><th>Monthly Saving</th></tr></thead>
+<tbody>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>SCALE_DOWN_DEPLOYMENT</td>
+                <td>production</td>
+                <td>notification-svc</td>
+                <td class="desc-cell">Deployment 'notification-svc' has 3 replicas but 0 are ready. This looks like an idle/broken workload.</td>
+                <td>N/A</td>
+                <td>N/A</td>
+                <td>$15.00</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>SCALE_DOWN_DEPLOYMENT</td>
+                <td>staging</td>
+                <td>test-runner</td>
+                <td class="desc-cell">Deployment 'test-runner' has 1 replicas but 0 are ready. This looks like an idle/broken workload.</td>
+                <td>N/A</td>
+                <td>N/A</td>
+                <td>$15.00</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>development</td>
+                <td>dev-api-9676</td>
+                <td class="desc-cell">Pod 'dev-api-9676' in namespace 'development' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>500m</td>
+                <td>10m</td>
+                <td>$12.31</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>development</td>
+                <td>dev-db-6990</td>
+                <td class="desc-cell">Pod 'dev-db-6990' in namespace 'development' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>250m</td>
+                <td>10m</td>
+                <td>$8.86</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>staging</td>
+                <td>mock-backend-8531</td>
+                <td class="desc-cell">Pod 'mock-backend-8531' in namespace 'staging' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$7.71</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>production</td>
+                <td>notification-svc-5705</td>
+                <td class="desc-cell">Pod 'notification-svc-5705' in namespace 'production' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$6.16</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>development</td>
+                <td>dev-frontend-7510</td>
+                <td class="desc-cell">Pod 'dev-frontend-7510' in namespace 'development' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$6.16</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>production</td>
+                <td>cache-redis-7711</td>
+                <td class="desc-cell">Pod 'cache-redis-7711' in namespace 'production' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$5.39</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>production</td>
+                <td>api-server-4751</td>
+                <td class="desc-cell">Pod 'api-server-4751' in namespace 'production' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$5.00</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>production</td>
+                <td>user-auth-6519</td>
+                <td class="desc-cell">Pod 'user-auth-6519' in namespace 'production' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$5.00</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>staging</td>
+                <td>api-server-staging-8480</td>
+                <td class="desc-cell">Pod 'api-server-staging-8480' in namespace 'staging' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>200m</td>
+                <td>10m</td>
+                <td>$5.00</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REDUCE_OVERPROVISIONED_RESOURCES</td>
+                <td>monitoring</td>
+                <td>prometheus-5299</td>
+                <td class="desc-cell">Pod 'prometheus-5299' is severely over-provisioned. CPU utilization: 0.0%, Memory utilization: 0.0%.</td>
+                <td>250m</td>
+                <td>75m</td>
+                <td>$4.58</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REDUCE_OVERPROVISIONED_RESOURCES</td>
+                <td>monitoring</td>
+                <td>grafana-1756</td>
+                <td class="desc-cell">Pod 'grafana-1756' is severely over-provisioned. CPU utilization: 0.0%, Memory utilization: 0.0%.</td>
+                <td>250m</td>
+                <td>75m</td>
+                <td>$4.58</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REDUCE_OVERPROVISIONED_RESOURCES</td>
+                <td>kube-system</td>
+                <td>kube-proxy-1173</td>
+                <td class="desc-cell">Pod 'kube-proxy-1173' is severely over-provisioned. CPU utilization: 0.0%, Memory utilization: 0.0%.</td>
+                <td>200m</td>
+                <td>60m</td>
+                <td>$4.31</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REDUCE_OVERPROVISIONED_RESOURCES</td>
+                <td>kube-system</td>
+                <td>metrics-server-7356</td>
+                <td class="desc-cell">Pod 'metrics-server-7356' is severely over-provisioned. CPU utilization: 0.0%, Memory utilization: 0.0%.</td>
+                <td>200m</td>
+                <td>60m</td>
+                <td>$3.50</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>staging</td>
+                <td>test-runner-6159</td>
+                <td class="desc-cell">Pod 'test-runner-6159' in namespace 'staging' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>100m</td>
+                <td>10m</td>
+                <td>$3.08</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>monitoring</td>
+                <td>alertmanager-2151</td>
+                <td class="desc-cell">Pod 'alertmanager-2151' in namespace 'monitoring' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>100m</td>
+                <td>10m</td>
+                <td>$3.08</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>default</td>
+                <td>nginx-ingress-3489</td>
+                <td class="desc-cell">Pod 'nginx-ingress-3489' in namespace 'default' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>100m</td>
+                <td>10m</td>
+                <td>$3.08</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>production</td>
+                <td>payment-service-9084</td>
+                <td class="desc-cell">Pod 'payment-service-9084' in namespace 'production' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>100m</td>
+                <td>10m</td>
+                <td>$2.69</td>
+            </tr>
+            <tr>
+                <td><span class="priority-high">HIGH</span></td>
+                <td>REMOVE_IDLE_POD</td>
+                <td>default</td>
+                <td>cert-manager-6901</td>
+                <td class="desc-cell">Pod 'cert-manager-6901' in namespace 'default' is nearly idle (CPU: 0m, Mem: 0B). Consider removing or scaling down this workload.</td>
+                <td>100m</td>
+                <td>10m</td>
+                <td>$2.69</td>
+            </tr></tbody>
+</table>
+</div>
+
+<h2>Pod Resource Utilization</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Namespace</th><th>Pod</th><th>Status</th><th>CPU Req</th><th>CPU Actual</th><th>CPU Util</th><th>Mem Req</th><th>Mem Actual</th><th>Mem Util</th><th>Issues</th></tr></thead>
+<tbody>
+            <tr>
+                <td>production</td>
+                <td>api-server-4751</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>production</td>
+                <td>payment-service-9084</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>production</td>
+                <td>user-auth-6519</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>production</td>
+                <td>notification-svc-5705</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>512.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>production</td>
+                <td>cache-redis-7711</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>staging</td>
+                <td>api-server-staging-8480</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>staging</td>
+                <td>test-runner-6159</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>staging</td>
+                <td>mock-backend-8531</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>1024.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>development</td>
+                <td>dev-api-9676</td>
+                <td>Running</td>
+                <td>500m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>development</td>
+                <td>dev-frontend-7510</td>
+                <td>Running</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>512.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>development</td>
+                <td>dev-db-6990</td>
+                <td>Running</td>
+                <td>250m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>1024.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>monitoring</td>
+                <td>prometheus-5299</td>
+                <td>Pending</td>
+                <td>250m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">overprovisioned_cpu</span> <span class="badge badge-red">overprovisioned_memory</span> <span class="badge badge-red">pending_pod</span></td>
+            </tr>
+            <tr>
+                <td>monitoring</td>
+                <td>grafana-1756</td>
+                <td>Pending</td>
+                <td>250m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">overprovisioned_cpu</span> <span class="badge badge-red">overprovisioned_memory</span> <span class="badge badge-red">pending_pod</span></td>
+            </tr>
+            <tr>
+                <td>monitoring</td>
+                <td>alertmanager-2151</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>default</td>
+                <td>nginx-ingress-3489</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>256.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>default</td>
+                <td>cert-manager-6901</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>kube-system</td>
+                <td>coredns-2144</td>
+                <td>Running</td>
+                <td>100m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">idle_cpu</span> <span class="badge badge-red">idle_memory</span></td>
+            </tr>
+            <tr>
+                <td>kube-system</td>
+                <td>kube-proxy-1173</td>
+                <td>Pending</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>512.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">overprovisioned_cpu</span> <span class="badge badge-red">overprovisioned_memory</span> <span class="badge badge-red">pending_pod</span></td>
+            </tr>
+            <tr>
+                <td>kube-system</td>
+                <td>metrics-server-7356</td>
+                <td>Pending</td>
+                <td>200m</td>
+                <td>0m</td>
+                <td>0.0%</td>
+                <td>128.0 MiB</td>
+                <td>0.0 MiB</td>
+                <td>0.0%</td>
+                <td><span class="badge badge-red">overprovisioned_cpu</span> <span class="badge badge-red">overprovisioned_memory</span> <span class="badge badge-red">pending_pod</span></td>
+            </tr></tbody>
+</table>
+</div>
+
+<h2>Namespace Resource Usage</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Namespace</th><th>CPU Used</th><th>Memory Used</th></tr></thead>
+<tbody>
+            <tr>
+                <td>production</td>
+                <td>700m</td>
+                <td>975.0 MiB</td>
+            </tr>
+            <tr>
+                <td>monitoring</td>
+                <td>140m</td>
+                <td>510.0 MiB</td>
+            </tr>
+            <tr>
+                <td>default</td>
+                <td>70m</td>
+                <td>95.0 MiB</td>
+            </tr>
+            <tr>
+                <td>development</td>
+                <td>70m</td>
+                <td>120.0 MiB</td>
+            </tr>
+            <tr>
+                <td>kube-system</td>
+                <td>50m</td>
+                <td>60.0 MiB</td>
+            </tr>
+            <tr>
+                <td>staging</td>
+                <td>50m</td>
+                <td>65.0 MiB</td>
+            </tr></tbody>
+</table>
+</div>
+
+<footer>Kubernetes Cost Optimization Tool &nbsp;|&nbsp; Pricing assumptions: GCP us-central1 on-demand vCPU $0.03161/hr, RAM $0.00424/GiB-hr</footer>
+</body>
+</html>
