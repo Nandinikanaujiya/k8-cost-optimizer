@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K8s Cost Optimizer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+:root {
+  --bg:#07090f; --surface:#0d1117; --surface2:#161b27; --surface3:#1d2436;
+  --border:#1e2d47; --text:#cdd9ed; --dim:#4a5a7a;
+  --blue:#38bdf8; --green:#4ade80; --red:#f87171; --orange:#fb923c;
+  --purple:#c084fc; --teal:#2dd4bf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh}
+/* ── Nav ── */
+nav{display:flex;align-items:center;justify-content:space-between;padding:1rem 2rem;
+    background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{font-size:1.1rem;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--blue)}
+.nav-actions{display:flex;gap:.75rem}
+.btn{padding:.45rem 1rem;border-radius:8px;border:none;cursor:pointer;font-family:'Syne',sans-serif;
+     font-size:.8rem;font-weight:600;transition:all .2s}
+.btn-primary{background:var(--blue);color:#000}
+.btn-primary:hover{background:#7dd3fc}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface3)}
+.btn-green{background:#052e16;color:var(--green);border:1px solid #166534}
+.btn-green:hover{background:#14532d}
+/* ── Layout ── */
+main{padding:2rem;max-width:1600px;margin:0 auto}
+/* ── Loader ── */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;
+        align-items:center;justify-content:center;z-index:999;gap:1rem}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--blue);
+          border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{color:var(--dim);font-size:.9rem}
+/* ── Section title ── */
+.section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+               color:var(--dim);margin:2rem 0 .75rem;display:flex;align-items:center;gap:.5rem}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+/* ── Stat cards ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.75rem;margin-bottom:.5rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.1rem 1.2rem;
+           position:relative;overflow:hidden;transition:border-color .2s}
+.stat-card:hover{border-color:var(--blue)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-color,var(--blue))}
+.stat-card .lbl{font-size:.68rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:.4rem}
+.stat-card .val{font-size:1.8rem;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1}
+.stat-card .sub{font-size:.72rem;color:var(--dim);margin-top:.3rem}
+.c-blue{color:var(--blue);--accent-color:var(--blue)}
+.c-green{color:var(--green);--accent-color:var(--green)}
+.c-red{color:var(--red);--accent-color:var(--red)}
+.c-orange{color:var(--orange);--accent-color:var(--orange)}
+.c-purple{color:var(--purple);--accent-color:var(--purple)}
+.c-teal{color:var(--teal);--accent-color:var(--teal)}
+/* ── Two-col layout ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+/* ── Panel ── */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-head{padding:.8rem 1.1rem;border-bottom:1px solid var(--border);font-size:.78rem;
+            font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);
+            display:flex;justify-content:space-between;align-items:center}
+.panel-body{padding:1rem 1.1rem;max-height:340px;overflow-y:auto}
+/* ── Table ── */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+thead tr{background:var(--surface2)}
+th{padding:.6rem .85rem;text-align:left;font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700;white-space:nowrap}
+td{padding:.55rem .85rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface2)}
+/* ── Badges ── */
+.badge{display:inline-block;padding:.15rem .55rem;border-radius:999px;font-size:.65rem;font-weight:700;margin:.1rem;white-space:nowrap}
+.bg-green{background:#052e16;color:#86efac}
+.bg-red{background:#2d0a0a;color:#fca5a5}
+.bg-orange{background:#2d1600;color:#fdba74}
+.bg-blue{background:#0c2340;color:#7dd3fc}
+.bg-purple{background:#1e0a40;color:#d8b4fe}
+/* ── Priority ── */
+.p-high{color:var(--red);font-weight:700;font-size:.75rem}
+.p-med{color:var(--orange);font-weight:600;font-size:.75rem}
+.p-low{color:var(--blue);font-weight:600;font-size:.75rem}
+/* ── Bar charts ── */
+.bar-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem}
+.bar-label{width:110px;font-size:.75rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:8px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .8s ease}
+.bar-value{width:55px;text-align:right;font-size:.72rem;font-family:'JetBrains Mono',monospace;color:var(--dim)}
+/* ── Savings box ── */
+.savings-hero{background:linear-gradient(135deg,#052e16 0%,#0c2340 100%);
+              border:1px solid #166534;border-radius:12px;padding:1.5rem 2rem;
+              display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.savings-hero .big{font-size:3rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--green)}
+.savings-hero .label{font-size:.75rem;color:#86efac;text-transform:uppercase;letter-spacing:.08em}
+.savings-hero .annual{font-size:1rem;color:#4ade80;margin-top:.25rem;font-family:'JetBrains Mono',monospace}
+.savings-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.sb-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.8rem 1rem}
+.sb-item .sb-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:.3rem}
+.sb-item .sb-val{font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--green)}
+/* ── Util progress ── */
+.util-row{margin-bottom:.5rem}
+.util-info{display:flex;justify-content:space-between;font-size:.72rem;margin-bottom:.25rem}
+.util-track{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.util-fill{height:100%;border-radius:3px}
+.fill-ok{background:var(--green)}
+.fill-warn{background:var(--orange)}
+.fill-bad{background:var(--red)}
+/* ── Desc cell ── */
+.desc-cell{max-width:260px;font-size:.72rem;color:var(--dim);line-height:1.4}
+.mono{font-family:'JetBrains Mono',monospace}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><p>Analyzing cluster resources…</p></div>
+
+<nav>
+  <div class="logo">☸ K8s <span>Cost</span> Optimizer</div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost" onclick="location.reload()">↺ Refresh</button>
+    <button class="btn btn-green" onclick="window.open('/api/download/csv')">↓ CSV</button>
+    <button class="btn btn-green" onclick="window.open('/api/download/json')">↓ JSON</button>
+    <button class="btn btn-primary" onclick="window.open('/api/download/html')">↓ HTML Report</button>
+  </div>
+</nav>
+
+<main id="app" style="display:none">
+
+  <!-- Cluster Overview -->
+  <div class="section-title">Cluster Overview</div>
+  <div class="stats-grid" id="overview-cards"></div>
+
+  <!-- Savings Hero -->
+  <div class="section-title">Estimated Cost Savings</div>
+  <div class="savings-hero">
+    <div>
+      <div class="label">Monthly Potential Saving</div>
+      <div class="big" id="monthly-saving">$0</div>
+      <div class="annual" id="annual-saving">$0 / year</div>
+    </div>
+    <div class="savings-breakdown" id="savings-breakdown"></div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-head">CPU Usage by Namespace</div>
+      <div class="panel-body" id="ns-cpu-chart"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Memory Usage by Namespace</div>
+      <div class="panel-body" id="ns-mem-chart"></div>
+    </div>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="section-title">Optimization Recommendations</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Priority</th><th>Type</th><th>Namespace</th><th>Target</th>
+        <th>Description</th><th>CPU Now</th><th>CPU Recommended</th><th>Saving/mo</th>
+      </tr></thead>
+      <tbody id="rec-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Pod Utilization -->
+  <div class="section-title">Pod Resource Utilization</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Namespace</th><th>Pod</th><th>Status</th>
+        <th>CPU Req</th><th>CPU Actual</th><th>CPU Util</th>
+        <th>Mem Req</th><th>Mem Actual</th><th>Mem Util</th>
+        <th>Issues</th>
+      </tr></thead>
+      <tbody id="pod-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Deployments -->
+  <div class="section-title">Deployments</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Namespace</th><th>Deployment</th><th>Replicas</th><th>Available</th><th>Ready</th><th>Issues</th></tr></thead>
+      <tbody id="dep-tbody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<script>
+const fmtCPU = c => c < 1 ? `${Math.round(c*1000)}m` : `${c.toFixed(2)}`;
+const fmtMem = b => {
+  if(b >= 1073741824) return `${(b/1073741824).toFixed(1)} GiB`;
+  if(b >= 1048576)    return `${(b/1048576).toFixed(0)} MiB`;
+  if(b >= 1024)       return `${(b/1024).toFixed(0)} KiB`;
+  return `${b}B`;
+};
+const badge = (text, cls) => `<span class="badge ${cls}">${text}</span>`;
+const issueClass = i => {
+  if(['idle_cpu','idle_memory','all_replicas_down'].includes(i)) return 'bg-red';
+  if(['overprovisioned_cpu','overprovisioned_memory'].includes(i)) return 'bg-orange';
+  if(['underutilized_cpu','underutilized_memory'].includes(i)) return 'bg-blue';
+  return 'bg-purple';
+};
+const pClass = p => p === 'HIGH' ? 'p-high' : p === 'MEDIUM' ? 'p-med' : 'p-low';
+
+const maxCPU = ns => Math.max(...ns.map(n=>n.cpu_used), 0.001);
+const maxMEM = ns => Math.max(...ns.map(n=>n.memory_used), 1);
+const barColor = pct => pct > 80 ? '#f87171' : pct > 50 ? '#fb923c' : '#4ade80';
+
+fetch('/api/analysis')
+  .then(r => r.json())
+  .then(data => {
+    const {cluster: cs, namespaces, pods, deployments, recommendations, cost_summary: cost} = data;
+
+    // Overview cards
+    const cards = [
+      {lbl:'Total Pods', val:cs.total_pods, cls:'c-blue', sub:`${cs.running_pods} running`},
+      {lbl:'Total Nodes', val:cs.total_nodes, cls:'c-blue'},
+      {lbl:'Idle Pods', val:cs.idle_count, cls:'c-red', sub:'nearly zero usage'},
+      {lbl:'Over-Provisioned', val:cs.overprovisioned_count, cls:'c-orange'},
+      {lbl:'Underutilized', val:cs.underutilized_count, cls:'c-purple'},
+      {lbl:'CPU Wasted', val:`${cs.cpu_waste_pct}%`, cls:'c-red', sub:fmtCPU(cs.total_cpu_wasted)+' cores'},
+      {lbl:'Mem Wasted', val:`${cs.mem_waste_pct}%`, cls:'c-orange', sub:fmtMem(cs.total_mem_wasted)},
+      {lbl:'CPU Requested', val:fmtCPU(cs.total_cpu_requested), cls:'c-teal', sub:'total across pods'},
+      {lbl:'Mem Requested', val:fmtMem(cs.total_mem_requested), cls:'c-teal'},
+    ];
+    document.getElementById('overview-cards').innerHTML = cards.map(c=>`
+      <div class="stat-card ${c.cls}">
+        <div class="lbl">${c.lbl}</div>
+        <div class="val ${c.cls}">${c.val}</div>
+        ${c.sub?`<div class="sub">${c.sub}</div>`:''}
+      </div>`).join('');
+
+    // Savings
+    document.getElementById('monthly-saving').textContent = `$${cost.total_monthly_saving_usd.toFixed(0)}`;
+    document.getElementById('annual-saving').textContent = `$${cost.total_annual_saving_usd.toFixed(0)} / year`;
+    const bp = cost.by_provider || {};
+    document.getElementById('savings-breakdown').innerHTML = Object.entries(bp).map(([p,v])=>`
+      <div class="sb-item"><div class="sb-lbl">${p}</div><div class="sb-val">$${v.toFixed(0)}/mo</div></div>`).join('');
+
+    // NS CPU Chart
+    const mCPU = maxCPU(namespaces);
+    document.getElementById('ns-cpu-chart').innerHTML = namespaces.map(ns=>{
+      const pct = Math.min(ns.cpu_used/mCPU*100,100);
+      return `<div class="bar-row">
+        <div class="bar-label">${ns.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${barColor(pct)}"></div></div>
+        <div class="bar-value">${fmtCPU(ns.cpu_used)}</div>
+      </div>`;
+    }).join('');
+
+    // NS Mem Chart
+    const mMEM = maxMEM(namespaces);
+    document.getElementById('ns-mem-chart').innerHTML = namespaces.map(ns=>{
+      const pct = Math.min(ns.memory_used/mMEM*100,100);
+      return `<div class="bar-row">
+        <div class="bar-label">${ns.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${barColor(pct)}"></div></div>
+        <div class="bar-value">${fmtMem(ns.memory_used)}</div>
+      </div>`;
+    }).join('');
+
+    // Recommendations table
+    document.getElementById('rec-tbody').innerHTML = recommendations.map(r=>`
+      <tr>
+        <td><span class="${pClass(r.priority)}">${r.priority}</span></td>
+        <td>${badge(r.type.replace(/_/g,' '), r.priority==='HIGH'?'bg-red':r.priority==='MEDIUM'?'bg-orange':'bg-blue')}</td>
+        <td>${r.namespace}</td>
+        <td class="mono" style="font-size:.75rem">${r.target}</td>
+        <td class="desc-cell">${r.description}</td>
+        <td class="mono" style="font-size:.75rem">${r.current_cpu_request}</td>
+        <td class="mono" style="font-size:.75rem;color:var(--green)">${r.recommended_cpu_request}</td>
+        <td class="mono" style="font-size:.8rem;color:var(--green);font-weight:700">$${r.estimated_monthly_saving_usd.toFixed(2)}</td>
+      </tr>`).join('');
+
+    // Pods table
+    document.getElementById('pod-tbody').innerHTML = pods.map(p=>{
+      const issues = p.issues.length
+        ? p.issues.map(i=>badge(i.replace(/_/g,' '), issueClass(i))).join('')
+        : badge('OK','bg-green');
+      const cpuFill = Math.min(p.cpu_util_pct,100);
+      const memFill = Math.min(p.memory_util_pct,100);
+      return `<tr>
+        <td>${p.namespace}</td>
+        <td class="mono" style="font-size:.72rem">${p.name}</td>
+        <td>${badge(p.status, p.status==='Running'?'bg-green':'bg-orange')}</td>
+        <td class="mono">${fmtCPU(p.cpu_request)}</td>
+        <td class="mono">${fmtCPU(p.cpu_actual)}</td>
+        <td><div class="util-row"><div class="util-info"><span>${p.cpu_util_pct}%</span></div>
+          <div class="util-track"><div class="util-fill ${cpuFill<25?'fill-bad':cpuFill<60?'fill-warn':'fill-ok'}" style="width:${cpuFill}%"></div></div></div></td>
+        <td class="mono">${fmtMem(p.memory_request)}</td>
+        <td class="mono">${fmtMem(p.memory_actual)}</td>
+        <td><div class="util-row"><div class="util-info"><span>${p.memory_util_pct}%</span></div>
+          <div class="util-track"><div class="util-fill ${memFill<25?'fill-bad':memFill<60?'fill-warn':'fill-ok'}" style="width:${memFill}%"></div></div></div></td>
+        <td>${issues}</td>
+      </tr>`;
+    }).join('');
+
+    // Deployments table
+    document.getElementById('dep-tbody').innerHTML = deployments.map(d=>{
+      const issues = d.issues.length
+        ? d.issues.map(i=>badge(i.replace(/_/g,' '),'bg-red')).join('')
+        : badge('OK','bg-green');
+      return `<tr>
+        <td>${d.namespace}</td>
+        <td>${d.name}</td>
+        <td>${d.replicas}</td>
+        <td>${d.available_replicas}</td>
+        <td>${d.ready_replicas}</td>
+        <td>${issues}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('loader').style.display='none';
+    document.getElementById('app').style.display='block';
+  })
+  .catch(err=>{
+    document.getElementById('loader').innerHTML=`<div style="color:var(--red);font-size:1rem">Error loading data: ${err.message}</div>`;
+  });
+</script>
+</body>
+</html>
