@@ -277,6 +277,7 @@ pre{background:#05080f;border:1px solid var(--border);border-radius:8px;padding:
 
 <script>
 let currentData = null;
+const IS_PAGES = Boolean(window.__PAGES_MODE__);
 
 const fmtCPU = c => c <= 0 ? '0m' : (c < 1 ? `${Math.round(c*1000)}m` : `${c.toFixed(2)}`);
 const fmtMem = b => {
@@ -303,12 +304,26 @@ function getParams() {
 }
 
 function downloadReport(fmt) {
+  if (IS_PAGES) {
+    const provider = document.getElementById('provider-select').value;
+    window.open(`./reports/k8s_cost_report_${provider}.${fmt}`);
+    return;
+  }
   window.open(`/api/download/${fmt}?${getParams()}`);
 }
 
 function loadAnalysis() {
-  fetch(`/api/analysis?${getParams()}`)
-    .then(r => r.json())
+  const provider = document.getElementById('provider-select').value;
+  const windowVal = document.getElementById('window-select').value;
+  const headroom = document.getElementById('headroom-slider').value;
+  const url = IS_PAGES
+    ? `./data/${provider}_${windowVal}_${headroom}.json`
+    : `/api/analysis?${getParams()}`;
+  fetch(url)
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then(data => {
       currentData = data;
       renderAll(data);
@@ -327,7 +342,7 @@ function renderAll(data) {
     pill.textContent = 'Live Cluster';
     pill.className = 'mode-pill mode-live';
   } else {
-    pill.textContent = 'Demo Cluster';
+    pill.textContent = IS_PAGES ? 'GitHub Pages Demo' : 'Demo Cluster';
     pill.className = 'mode-pill mode-demo';
   }
 

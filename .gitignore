@@ -12,6 +12,7 @@ ENV/
 
 # Reports output
 reports/
+_site/
 k8s-cost-optimizer/reports/
 k8s-cost-optimizer/**/__pycache__/
 

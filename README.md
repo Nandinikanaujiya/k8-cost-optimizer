@@ -1,5 +1,7 @@
 # Kubernetes Cost Optimizer & FinOps Platform
 
+**Live Interactive Demo (GitHub Pages):** https://nandinikanaujiya.github.io/k8-cost-optimizer/
+
 A Kubernetes FinOps & resource right-sizing platform that inspects cluster workloads, correlates **average & P95 Prometheus telemetry**, detects resource waste and reliability risks (OOM/CPU throttling/BestEffort pods), estimates multi-cloud savings (**GCP / AWS / Azure**), and generates ready-to-apply **Kubernetes YAML Strategic Merge Patches** via both a **Flask Web Dashboard** and a **CLI**.
 
 ---
