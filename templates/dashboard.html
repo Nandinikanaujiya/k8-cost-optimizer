@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K8s Cost Optimizer & FinOps Dashboard</title>
+<style>
+:root {
+  --bg:#060911; --surface:#0d1320; --surface2:#141d2f; --surface3:#1b263d;
+  --border:#22314e; --text:#e2e8f0; --dim:#7c8ea8;
+  --blue:#38bdf8; --green:#4ade80; --red:#f87171; --orange:#fb923c;
+  --purple:#c084fc; --teal:#2dd4bf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+/* Nav */
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 1.75rem;
+    background:rgba(13,19,32,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.brand{display:flex;align-items:center;gap:.75rem}
+.logo{font-size:1.15rem;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--blue)}
+.mode-pill{font-size:.68rem;font-weight:700;padding:.2rem .55rem;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.mode-demo{background:#1e1b4b;color:#c4b5fd;border:1px solid #4c1d95}
+.mode-live{background:#052e16;color:#86efac;border:1px solid #166534}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.ctrl-group{display:flex;align-items:center;gap:.4rem;background:var(--surface2);border:1px solid var(--border);
+            padding:.3rem .6rem;border-radius:8px;font-size:.75rem;color:var(--dim)}
+select,input[type="text"]{background:transparent;border:none;color:var(--text);font-size:.78rem;outline:none;font-weight:600}
+select option{background:var(--surface);color:var(--text)}
+input[type="range"]{accent-color:var(--blue);width:80px;cursor:pointer}
+.btn{padding:.45rem .85rem;border-radius:8px;border:none;cursor:pointer;font-size:.76rem;font-weight:600;transition:all .15s}
+.btn-primary{background:var(--blue);color:#06121f}
+.btn-primary:hover{background:#7dd3fc}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface3)}
+.btn-green{background:#052e16;color:var(--green);border:1px solid #166534}
+.btn-green:hover{background:#14532d}
+.btn-sm{padding:.28rem .55rem;font-size:.7rem;border-radius:6px}
+/* Layout */
+main{padding:1.5rem 1.75rem 3rem;max-width:1580px;margin:0 auto}
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:1rem}
+.spinner{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader p{color:var(--dim);font-size:.9rem}
+.section-title{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);
+               margin:1.75rem 0 .75rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.section-title .line{flex:1;height:1px;background:var(--border)}
+/* Hero + KPIs */
+.hero-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:1024px){.hero-grid{grid-template-columns:1fr}}
+.savings-hero{background:linear-gradient(135deg,#052e16 0%,#0c2340 100%);border:1px solid #166534;border-radius:12px;
+              padding:1.35rem 1.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.savings-hero .label{font-size:.72rem;color:#86efac;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.savings-hero .big{font-size:2.6rem;font-weight:800;color:var(--green);line-height:1.1;margin-top:.2rem}
+.savings-hero .annual{font-size:.9rem;color:#86efac;margin-top:.3rem}
+.spend-bars{display:flex;flex-direction:column;gap:.55rem;min-width:240px;flex:1;max-width:340px}
+.spend-row{display:flex;justify-content:space-between;font-size:.75rem;margin-bottom:.2rem}
+.track{height:9px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden}
+.fill{height:100%;border-radius:999px;transition:width .5s ease}
+.provider-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.65rem}
+.sb-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem;display:flex;flex-direction:column;justify-content:center}
+.sb-item.active{border-color:var(--green);background:#081f14}
+.sb-item .sb-lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+.sb-item .sb-val{font-size:1.25rem;font-weight:800;color:var(--green);margin-top:.2rem}
+.sb-item .sb-sub{font-size:.68rem;color:var(--dim);margin-top:.2rem}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:.75rem}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-color,var(--blue))}
+.stat-card .lbl{font-size:.66rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);margin-bottom:.35rem}
+.stat-card .val{font-size:1.6rem;font-weight:800;line-height:1.1}
+.stat-card .sub{font-size:.7rem;color:var(--dim);margin-top:.3rem}
+.c-blue{color:var(--blue);--accent-color:var(--blue)}
+.c-green{color:var(--green);--accent-color:var(--green)}
+.c-red{color:var(--red);--accent-color:var(--red)}
+.c-orange{color:var(--orange);--accent-color:var(--orange)}
+.c-purple{color:var(--purple);--accent-color:var(--purple)}
+.c-teal{color:var(--teal);--accent-color:var(--teal)}
+/* Panels & Nodes */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+@media(max-width:960px){.two-col{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.panel-head{padding:.75rem 1.1rem;border-bottom:1px solid var(--border);font-size:.74rem;font-weight:700;
+            text-transform:uppercase;letter-spacing:.06em;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+.panel-body{padding:1rem 1.1rem;max-height:330px;overflow-y:auto}
+.bar-group{margin-bottom:.85rem}
+.bar-group-head{display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:.3rem}
+.bar-pair{display:grid;gap:4px}
+.bar-row{display:flex;align-items:center;gap:.5rem}
+.bar-tag{width:44px;font-size:.64rem;color:var(--dim);text-transform:uppercase}
+.bar-track{flex:1;height:7px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.bar-val{width:64px;text-align:right;font-size:.7rem;color:var(--dim)}
+.nodes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:.75rem}
+.node-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem}
+.node-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem}
+.node-name{font-weight:700;font-size:.9rem}
+/* Filters & Tables */
+.filter-bar{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem;align-items:center}
+.search-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.38rem .7rem;min-width:220px}
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow-x:auto;margin-bottom:1rem}
+table{width:100%;border-collapse:collapse;font-size:.78rem}
+thead tr{background:var(--surface2)}
+th{padding:.6rem .8rem;text-align:left;font-size:.65rem;text-transform:uppercase;letter-spacing:.07em;color:var(--dim);font-weight:700;white-space:nowrap}
+td{padding:.55rem .8rem;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface2)}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:999px;font-size:.65rem;font-weight:700;margin:.1rem;white-space:nowrap}
+.bg-green{background:#052e16;color:#86efac}
+.bg-red{background:#2d0a0a;color:#fca5a5}
+.bg-orange{background:#2d1600;color:#fdba74}
+.bg-blue{background:#0c2340;color:#7dd3fc}
+.bg-purple{background:#1e0a40;color:#d8b4fe}
+.p-high{color:var(--red);font-weight:700}
+.p-med{color:var(--orange);font-weight:700}
+.p-low{color:var(--blue);font-weight:700}
+.desc-cell{max-width:290px;font-size:.73rem;color:var(--dim);line-height:1.4}
+.util-track{height:6px;width:76px;background:var(--surface3);border-radius:3px;overflow:hidden;margin-top:3px}
+.util-fill{height:100%;border-radius:3px}
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:200;padding:1rem}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;max-width:680px;width:100%;overflow:hidden}
+.modal-head{padding:.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-body{padding:1.1rem 1.2rem}
+pre{background:#05080f;border:1px solid var(--border);border-radius:8px;padding:.9rem;overflow-x:auto;font-size:.76rem;line-height:1.5;color:#a5f3fc}
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="spinner"></div><p>Analyzing Kubernetes cluster utilization…</p></div>
+
+<nav>
+  <div class="brand">
+    <div class="logo">&#9096; K8s <span>Cost</span> Optimizer</div>
+    <span id="mode-pill" class="mode-pill mode-demo">Demo Cluster</span>
+  </div>
+  <div class="controls">
+    <label class="ctrl-group">Cloud
+      <select id="provider-select">
+        <option value="GCP">GCP</option>
+        <option value="AWS">AWS</option>
+        <option value="Azure">Azure</option>
+      </select>
+    </label>
+    <label class="ctrl-group">Window
+      <select id="window-select">
+        <option value="1h">1h</option>
+        <option value="6h">6h</option>
+        <option value="24h" selected>24h</option>
+        <option value="7d">7d</option>
+      </select>
+    </label>
+    <label class="ctrl-group">Headroom <span id="headroom-val" class="mono">30%</span>
+      <input id="headroom-slider" type="range" min="15" max="50" step="5" value="30">
+    </label>
+    <button class="btn btn-ghost" onclick="loadAnalysis()">&#8635; Refresh</button>
+    <button class="btn btn-green" onclick="downloadReport('csv')">&#8595; CSV</button>
+    <button class="btn btn-green" onclick="downloadReport('json')">&#8595; JSON</button>
+    <button class="btn btn-primary" onclick="downloadReport('html')">&#8595; HTML Report</button>
+  </div>
+</nav>
+
+<main id="app" style="display:none">
+  <div class="section-title"><span>FinOps Savings &amp; Spend Summary</span><div class="line"></div></div>
+  <div class="hero-grid">
+    <div class="savings-hero">
+      <div>
+        <div class="label">Estimated Monthly Saving (<span id="active-provider">GCP</span>)</div>
+        <div class="big mono" id="monthly-saving">$0</div>
+        <div class="annual mono" id="annual-saving">$0 / year</div>
+      </div>
+      <div class="spend-bars">
+        <div>
+          <div class="spend-row"><span>Current Monthly Spend</span><strong class="mono" id="current-spend">$0</strong></div>
+          <div class="track"><div class="fill" style="width:100%;background:var(--orange)"></div></div>
+        </div>
+        <div>
+          <div class="spend-row"><span>Optimized Monthly Spend</span><strong class="mono" id="optimized-spend">$0</strong></div>
+          <div class="track"><div class="fill" id="optimized-bar" style="width:50%;background:var(--green)"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="provider-grid" id="savings-breakdown"></div>
+  </div>
+
+  <div class="section-title"><span>Cluster Overview</span><div class="line"></div></div>
+  <div class="stats-grid" id="overview-cards"></div>
+
+  <div class="section-title"><span>Namespace Utilization (Requested vs Actual)</span><div class="line"></div></div>
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-head"><span>CPU by Namespace</span><span class="mono">cores</span></div>
+      <div class="panel-body" id="ns-cpu-chart"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span>Memory by Namespace</span><span class="mono">GiB / MiB</span></div>
+      <div class="panel-body" id="ns-mem-chart"></div>
+    </div>
+  </div>
+
+  <div class="section-title"><span>Node Capacity &amp; Bin-Packing</span><div class="line"></div></div>
+  <div class="nodes-grid" id="nodes-grid"></div>
+
+  <div class="section-title"><span>Optimization Recommendations</span><div class="line"></div></div>
+  <div class="filter-bar">
+    <label class="ctrl-group">Priority
+      <select id="rec-priority-filter" onchange="renderRecommendations()">
+        <option value="ALL">All</option>
+        <option value="HIGH">HIGH</option>
+        <option value="MEDIUM">MEDIUM</option>
+        <option value="LOW">LOW</option>
+      </select>
+    </label>
+    <label class="ctrl-group">Namespace
+      <select id="rec-ns-filter" onchange="renderRecommendations()">
+        <option value="ALL">All</option>
+      </select>
+    </label>
+    <input class="search-box" id="rec-search" type="text" placeholder="Filter recommendations..." oninput="renderRecommendations()">
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Priority</th><th>Type</th><th>Namespace</th><th>Target</th>
+        <th>Description</th><th>CPU (Now &rarr; Rec)</th><th>Mem (Now &rarr; Rec)</th><th>Saving/mo</th><th>Fix</th>
+      </tr></thead>
+      <tbody id="rec-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title"><span>Pod Resource Utilization</span><div class="line"></div></div>
+  <div class="filter-bar">
+    <label class="ctrl-group">Namespace
+      <select id="pod-ns-filter" onchange="renderPods()">
+        <option value="ALL">All</option>
+      </select>
+    </label>
+    <input class="search-box" id="pod-search" type="text" placeholder="Search pod or issue..." oninput="renderPods()">
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Namespace</th><th>Pod</th><th>Status / QoS</th>
+        <th>CPU Req</th><th>CPU Actual / P95</th><th>CPU Util</th>
+        <th>Mem Req</th><th>Mem Actual / P95</th><th>Mem Util</th><th>Issues</th>
+      </tr></thead>
+      <tbody id="pod-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="section-title"><span>Deployments</span><div class="line"></div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th>Namespace</th><th>Deployment</th><th>Desired</th><th>Available</th><th>Ready</th><th>Status</th></tr></thead>
+      <tbody id="dep-tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="patch-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <strong id="modal-title">Kubernetes Patch</strong>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn btn-green btn-sm" onclick="copyPatch()">Copy YAML</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal()">Close</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <pre id="modal-yaml" class="mono"></pre>
+      <div style="margin-top:.75rem;font-size:.74rem;color:var(--dim)">CLI command:</div>
+      <pre id="modal-cmd" class="mono" style="margin-top:.35rem;color:#86efac"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentData = null;
+
+const fmtCPU = c => c <= 0 ? '0m' : (c < 1 ? `${Math.round(c*1000)}m` : `${c.toFixed(2)}`);
+const fmtMem = b => {
+  if (b <= 0) return '0 MiB';
+  if (b >= 1073741824) return `${(b/1073741824).toFixed(1)} GiB`;
+  if (b >= 1048576) return `${Math.round(b/1048576)} MiB`;
+  return `${Math.round(b/1024)} KiB`;
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const badge = (text, cls) => `<span class="badge ${cls}">${esc(text)}</span>`;
+const issueClass = i => {
+  if (['idle_cpu','idle_memory','all_replicas_down','oom_risk','throttling_risk'].includes(i)) return 'bg-red';
+  if (['overprovisioned_cpu','overprovisioned_memory'].includes(i)) return 'bg-orange';
+  if (['underutilized_cpu','underutilized_memory'].includes(i)) return 'bg-blue';
+  return 'bg-purple';
+};
+const pClass = p => p === 'HIGH' ? 'p-high' : p === 'MEDIUM' ? 'p-med' : 'p-low';
+
+function getParams() {
+  const provider = document.getElementById('provider-select').value;
+  const windowVal = document.getElementById('window-select').value;
+  const headroom = document.getElementById('headroom-slider').value;
+  return new URLSearchParams({ provider, window: windowVal, headroom }).toString();
+}
+
+function downloadReport(fmt) {
+  window.open(`/api/download/${fmt}?${getParams()}`);
+}
+
+function loadAnalysis() {
+  fetch(`/api/analysis?${getParams()}`)
+    .then(r => r.json())
+    .then(data => {
+      currentData = data;
+      renderAll(data);
+      document.getElementById('loader').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    })
+    .catch(err => {
+      document.getElementById('loader').innerHTML = `<div style="color:var(--red);font-size:1rem">Error loading data: ${esc(err.message)}</div>`;
+    });
+}
+
+function renderAll(data) {
+  const { cluster: cs, metadata, nodes, namespaces, deployments, cost_summary: cost } = data;
+  const pill = document.getElementById('mode-pill');
+  if (metadata && metadata.k8s_connected) {
+    pill.textContent = 'Live Cluster';
+    pill.className = 'mode-pill mode-live';
+  } else {
+    pill.textContent = 'Demo Cluster';
+    pill.className = 'mode-pill mode-demo';
+  }
+
+  // Savings Hero
+  const provider = (metadata && metadata.provider) || 'GCP';
+  document.getElementById('active-provider').textContent = provider;
+  document.getElementById('monthly-saving').textContent = `$${cost.total_monthly_saving_usd.toFixed(2)}`;
+  document.getElementById('annual-saving').textContent = `$${cost.total_annual_saving_usd.toFixed(2)} / year (${cost.savings_pct}% reduction)`;
+  document.getElementById('current-spend').textContent = `$${cost.current_monthly_cost_usd.toFixed(2)}`;
+  document.getElementById('optimized-spend').textContent = `$${cost.optimized_monthly_cost_usd.toFixed(2)}`;
+  const optRatio = cost.current_monthly_cost_usd > 0 ? Math.max(5, (cost.optimized_monthly_cost_usd / cost.current_monthly_cost_usd) * 100) : 100;
+  document.getElementById('optimized-bar').style.width = `${optRatio.toFixed(1)}%`;
+
+  const bp = cost.by_provider || {};
+  document.getElementById('savings-breakdown').innerHTML = Object.entries(bp).map(([p, v]) => `
+    <div class="sb-item ${p === provider ? 'active' : ''}">
+      <div class="sb-lbl">${esc(p)}</div>
+      <div class="sb-val mono">$${v.toFixed(2)}</div>
+      <div class="sb-sub">per month</div>
+    </div>`).join('');
+
+  // Overview KPI Cards
+  const gradeColor = cs.efficiency_score >= 70 ? 'c-green' : cs.efficiency_score >= 50 ? 'c-orange' : 'c-red';
+  const cards = [
+    {lbl:'FinOps Score', val:`${cs.efficiency_score}`, cls:gradeColor, sub:`Grade ${cs.efficiency_grade}`},
+    {lbl:'Total Pods', val:cs.total_pods, cls:'c-blue', sub:`${cs.running_pods} running, ${cs.pending_pods} pending`},
+    {lbl:'Total Nodes', val:cs.total_nodes, cls:'c-blue', sub:`${cs.cluster_cpu_allocatable} vCPU alloc`},
+    {lbl:'Idle Pods', val:cs.idle_count, cls:'c-red', sub:'<10m CPU or <30Mi'},
+    {lbl:'Over-Provisioned', val:cs.overprovisioned_count, cls:'c-orange', sub:'<10% utilization'},
+    {lbl:'Reliability Risks', val:cs.at_risk_count, cls:'c-purple', sub:'OOM / BestEffort'},
+    {lbl:'CPU Wasted', val:`${cs.cpu_waste_pct}%`, cls:'c-red', sub:`${fmtCPU(cs.total_cpu_wasted)} / ${fmtCPU(cs.total_cpu_requested)}`},
+    {lbl:'Mem Wasted', val:`${cs.mem_waste_pct}%`, cls:'c-orange', sub:`${fmtMem(cs.total_mem_wasted)} / ${fmtMem(cs.total_mem_requested)}`},
+  ];
+  document.getElementById('overview-cards').innerHTML = cards.map(c => `
+    <div class="stat-card ${c.cls}">
+      <div class="lbl">${c.lbl}</div>
+      <div class="val mono ${c.cls}">${c.val}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`).join('');
+
+  // Namespace Charts
+  const maxCpu = Math.max(...namespaces.map(n => Math.max(n.cpu_requested, n.cpu_used)), 0.01);
+  document.getElementById('ns-cpu-chart').innerHTML = namespaces.map(ns => {
+    const reqW = Math.min(ns.cpu_requested / maxCpu * 100, 100);
+    const actW = Math.min(ns.cpu_used / maxCpu * 100, 100);
+    return `<div class="bar-group">
+      <div class="bar-group-head"><strong>${esc(ns.name)}</strong><span class="mono" style="color:var(--dim)">${ns.pod_count} pods</span></div>
+      <div class="bar-pair">
+        <div class="bar-row"><span class="bar-tag">Req</span><div class="bar-track"><div class="bar-fill" style="width:${reqW}%;background:#334155"></div></div><span class="bar-val mono">${fmtCPU(ns.cpu_requested)}</span></div>
+        <div class="bar-row"><span class="bar-tag">Actual</span><div class="bar-track"><div class="bar-fill" style="width:${actW}%;background:var(--blue)"></div></div><span class="bar-val mono">${fmtCPU(ns.cpu_used)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const maxMem = Math.max(...namespaces.map(n => Math.max(n.memory_requested, n.memory_used)), 1);
+  document.getElementById('ns-mem-chart').innerHTML = namespaces.map(ns => {
+    const reqW = Math.min(ns.memory_requested / maxMem * 100, 100);
+    const actW = Math.min(ns.memory_used / maxMem * 100, 100);
+    return `<div class="bar-group">
+      <div class="bar-group-head"><strong>${esc(ns.name)}</strong><span class="mono" style="color:var(--dim)">${ns.pod_count} pods</span></div>
+      <div class="bar-pair">
+        <div class="bar-row"><span class="bar-tag">Req</span><div class="bar-track"><div class="bar-fill" style="width:${reqW}%;background:#334155"></div></div><span class="bar-val mono">${fmtMem(ns.memory_requested)}</span></div>
+        <div class="bar-row"><span class="bar-tag">Actual</span><div class="bar-track"><div class="bar-fill" style="width:${actW}%;background:var(--teal)"></div></div><span class="bar-val mono">${fmtMem(ns.memory_used)}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Nodes
+  document.getElementById('nodes-grid').innerHTML = (nodes || []).map(n => `
+    <div class="node-card">
+      <div class="node-head">
+        <div><div class="node-name">${esc(n.name)}</div><div class="mono" style="font-size:.7rem;color:var(--dim)">${esc(n.instance_type)}</div></div>
+        ${badge(`${n.pod_count} pods`, 'bg-blue')}
+      </div>
+      <div class="bar-row" style="margin-bottom:.4rem">
+        <span class="bar-tag">CPU</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(n.cpu_requested_pct,100)}%;background:var(--blue)"></div></div>
+        <span class="bar-val mono">${n.cpu_requested_pct}% req</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-tag">Mem</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(n.mem_requested_pct,100)}%;background:var(--purple)"></div></div>
+        <span class="bar-val mono">${n.mem_requested_pct}% req</span>
+      </div>
+    </div>`).join('');
+
+  // Populate Namespace Filters
+  const nsNames = namespaces.map(n => n.name);
+  for (const id of ['rec-ns-filter', 'pod-ns-filter']) {
+    const sel = document.getElementById(id);
+    const prev = sel.value;
+    sel.innerHTML = '<option value="ALL">All</option>' + nsNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    if (nsNames.includes(prev)) sel.value = prev;
+  }
+
+  renderRecommendations();
+  renderPods();
+
+  // Deployments
+  document.getElementById('dep-tbody').innerHTML = deployments.map(d => {
+    const issues = d.issues.length ? d.issues.map(i => badge(i.replace(/_/g,' '), 'bg-red')).join('') : badge('HEALTHY', 'bg-green');
+    return `<tr>
+      <td>${esc(d.namespace)}</td>
+      <td class="mono">${esc(d.name)}</td>
+      <td>${d.replicas}</td>
+      <td>${d.available_replicas}</td>
+      <td>${d.ready_replicas}</td>
+      <td>${issues}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRecommendations() {
+  if (!currentData) return;
+  const prio = document.getElementById('rec-priority-filter').value;
+  const ns = document.getElementById('rec-ns-filter').value;
+  const q = document.getElementById('rec-search').value.trim().toLowerCase();
+
+  const rows = currentData.recommendations.filter(r => {
+    if (prio !== 'ALL' && r.priority !== prio) return false;
+    if (ns !== 'ALL' && r.namespace !== ns) return false;
+    if (q && !`${r.type} ${r.namespace} ${r.target} ${r.description}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('rec-tbody').innerHTML = rows.map((r, idx) => `
+    <tr>
+      <td><span class="${pClass(r.priority)}">${esc(r.priority)}</span></td>
+      <td>${badge(r.type.replace(/_/g,' '), r.priority==='HIGH'?'bg-red':r.priority==='MEDIUM'?'bg-orange':'bg-blue')}</td>
+      <td>${esc(r.namespace)}</td>
+      <td class="mono" style="font-size:.74rem">${esc(r.target)}</td>
+      <td class="desc-cell">${esc(r.description)}</td>
+      <td class="mono" style="font-size:.74rem">${esc(r.current_cpu_request)} &rarr; <span style="color:var(--green)">${esc(r.recommended_cpu_request)}</span></td>
+      <td class="mono" style="font-size:.74rem">${esc(r.current_mem_request)} &rarr; <span style="color:var(--green)">${esc(r.recommended_mem_request)}</span></td>
+      <td class="mono" style="color:var(--green);font-weight:700">$${r.estimated_monthly_saving_usd.toFixed(2)}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="openPatchModal(${currentData.recommendations.indexOf(r)})">YAML Patch</button></td>
+    </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--dim);padding:1.5rem">No matching recommendations</td></tr>`;
+}
+
+function renderPods() {
+  if (!currentData) return;
+  const ns = document.getElementById('pod-ns-filter').value;
+  const q = document.getElementById('pod-search').value.trim().toLowerCase();
+
+  const rows = currentData.pods.filter(p => {
+    if (ns !== 'ALL' && p.namespace !== ns) return false;
+    if (q && !`${p.namespace} ${p.name} ${p.issues.join(' ')}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('pod-tbody').innerHTML = rows.map(p => {
+    const issues = p.issues.length ? p.issues.map(i => badge(i.replace(/_/g,' '), issueClass(i))).join('') : badge('OK','bg-green');
+    const cpuFill = Math.min(p.cpu_util_pct, 100);
+    const memFill = Math.min(p.memory_util_pct, 100);
+    const cpuColor = cpuFill > 85 ? 'var(--red)' : cpuFill < 25 ? 'var(--orange)' : 'var(--green)';
+    const memColor = memFill > 85 ? 'var(--red)' : memFill < 25 ? 'var(--orange)' : 'var(--green)';
+    return `<tr>
+      <td>${esc(p.namespace)}</td>
+      <td class="mono" style="font-size:.73rem">${esc(p.name)}</td>
+      <td>${badge(p.status, p.status==='Running'?'bg-green':'bg-orange')} ${badge(p.qos_class, 'bg-purple')}</td>
+      <td class="mono">${fmtCPU(p.cpu_request)}</td>
+      <td class="mono">${fmtCPU(p.cpu_actual)} <span style="color:var(--dim)">/ ${fmtCPU(p.cpu_p95)}</span></td>
+      <td><div class="mono">${p.cpu_util_pct}%</div><div class="util-track"><div class="util-fill" style="width:${cpuFill}%;background:${cpuColor}"></div></div></td>
+      <td class="mono">${fmtMem(p.memory_request)}</td>
+      <td class="mono">${fmtMem(p.memory_actual)} <span style="color:var(--dim)">/ ${fmtMem(p.memory_p95)}</span></td>
+      <td><div class="mono">${p.memory_util_pct}%</div><div class="util-track"><div class="util-fill" style="width:${memFill}%;background:${memColor}"></div></div></td>
+      <td>${issues}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="10" style="text-align:center;color:var(--dim);padding:1.5rem">No matching pods</td></tr>`;
+}
+
+function openPatchModal(index) {
+  const rec = currentData.recommendations[index];
+  if (!rec) return;
+  document.getElementById('modal-title').textContent = `${rec.namespace}/${rec.workload_name || rec.target}`;
+  document.getElementById('modal-yaml').textContent = rec.yaml_patch || '# No patch available';
+  const kind = rec.type === 'REVIEW_IDLE_NAMESPACE' ? 'resourcequota' : 'deployment';
+  document.getElementById('modal-cmd').textContent =
+    rec.type === 'REVIEW_IDLE_NAMESPACE'
+      ? `kubectl apply -f ${rec.namespace}-quota.yaml`
+      : `kubectl patch ${kind} ${rec.workload_name || rec.target} -n ${rec.namespace} --patch-file patch.yaml`;
+  document.getElementById('patch-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('patch-modal').classList.remove('open');
+}
+
+function copyPatch() {
+  const txt = document.getElementById('modal-yaml').textContent;
+  navigator.clipboard?.writeText(txt);
+}
+
+document.getElementById('provider-select').addEventListener('change', loadAnalysis);
+document.getElementById('window-select').addEventListener('change', loadAnalysis);
+document.getElementById('headroom-slider').addEventListener('input', e => {
+  document.getElementById('headroom-val').textContent = `${e.target.value}%`;
+});
+document.getElementById('headroom-slider').addEventListener('change', loadAnalysis);
+
+loadAnalysis();
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+services:
+  k8s-cost-optimizer:
+    build: .
+    container_name: k8s-cost-optimizer
+    ports:
+      - "5000:5000"
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - CLOUD_PROVIDER=GCP
+      - DEMO_MODE=true
+    volumes:
+      - ./reports:/app/reports
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: k8s-cost-prometheus
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
